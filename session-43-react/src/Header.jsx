@@ -42,7 +42,7 @@ export default function Header({ teamCount = 0 }) {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6">
-        <p className="mb-2 text-sm font-semibold text-emerald-300">Session 46</p>
+        <p className="mb-2 text-sm font-semibold text-emerald-300">Session 50</p>
         <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
           Kanto Field Guide
         </h1>

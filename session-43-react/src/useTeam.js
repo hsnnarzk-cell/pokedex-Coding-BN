@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-export const TEAM_LIMIT = 3
+export const TEAM_LIMIT = 6
 const STORAGE_KEY = "pokedex-team-v1"
 
 function loadInitialTeam(validIds) {
@@ -30,7 +30,7 @@ function loadInitialTeam(validIds) {
     const cleanCaptain =
       typeof rawCaptain === "number" && cleanIds.includes(rawCaptain)
         ? rawCaptain
-        : null
+        : cleanIds[0] ?? null
 
     return { teamIds: cleanIds, captainId: cleanCaptain }
   } catch {
@@ -39,10 +39,10 @@ function loadInitialTeam(validIds) {
 }
 
 export default function useTeam(validIds) {
-  const initial = loadInitialTeam(validIds)
-  const [teamIds, setTeamIds] = useState(initial.teamIds)
-  const [captainId, setCaptainId] = useState(initial.captainId)
+  const [teamState, setTeamState] = useState(() => loadInitialTeam(validIds))
   const [pendingId, setPendingId] = useState(null)
+
+  const { teamIds, captainId } = teamState
 
   useEffect(() => {
     try {
@@ -51,57 +51,67 @@ export default function useTeam(validIds) {
         JSON.stringify({ teamIds, captainId })
       )
     } catch {
-      // Ignore storage quota/access errors
+      // Ignore storage quota or access errors
     }
   }, [teamIds, captainId])
+
+  useEffect(() => {
+    if (!validIds || validIds.size === 0) return
+
+    setTeamState(current => {
+      const filteredIds = current.teamIds.filter(id => validIds.has(id))
+      const filteredCaptain =
+        current.captainId !== null && filteredIds.includes(current.captainId)
+          ? current.captainId
+          : filteredIds[0] ?? null
+
+      if (
+        filteredIds.length === current.teamIds.length &&
+        filteredCaptain === current.captainId
+      ) {
+        return current
+      }
+
+      return { teamIds: filteredIds, captainId: filteredCaptain }
+    })
+  }, [validIds])
 
   function toggleMember(id) {
     if (pendingId !== null) return
 
-    setTeamIds(current => {
-      if (current.includes(id)) {
-        const next = current.filter(memberId => memberId !== id)
-        if (captainId === id) {
-          setCaptainId(next[0] ?? null)
-        }
-        return next
-      }
+    if (teamIds.includes(id)) {
+      const nextTeam = teamIds.filter(memberId => memberId !== id)
+      const nextCaptain = captainId === id ? nextTeam[0] ?? null : captainId
+      setTeamState({ teamIds: nextTeam, captainId: nextCaptain })
+      return
+    }
 
-      if (current.length < TEAM_LIMIT) {
-        const next = [...current, id]
-        if (captainId === null) {
-          setCaptainId(id)
-        }
-        return next
-      }
+    if (teamIds.length < TEAM_LIMIT) {
+      const nextTeam = [...teamIds, id]
+      const nextCaptain = captainId === null ? id : captainId
+      setTeamState({ teamIds: nextTeam, captainId: nextCaptain })
+      return
+    }
 
-      setPendingId(id)
-      return current
-    })
+    setPendingId(id)
   }
 
   function removeMember(id) {
     if (pendingId !== null) return
-    setTeamIds(current => {
-      const next = current.filter(memberId => memberId !== id)
-      if (captainId === id) {
-        setCaptainId(next[0] ?? null)
-      }
-      return next
-    })
+    const nextTeam = teamIds.filter(memberId => memberId !== id)
+    const nextCaptain = captainId === id ? nextTeam[0] ?? null : captainId
+    setTeamState({ teamIds: nextTeam, captainId: nextCaptain })
   }
 
   function makeCaptain(id) {
     if (pendingId !== null) return
-    if (teamIds.includes(id)) {
-      setCaptainId(id)
-    }
+    if (!teamIds.includes(id)) return
+    setTeamState(current => ({ ...current, captainId: id }))
   }
 
   function clearTeam() {
     if (pendingId !== null) return
-    setTeamIds([])
-    setCaptainId(null)
+    setTeamState({ teamIds: [], captainId: null })
   }
 
   function cancelReplacement() {
@@ -110,10 +120,9 @@ export default function useTeam(validIds) {
 
   function replaceMember(targetId) {
     if (pendingId === null) return
-    setTeamIds(current => current.map(id => (id === targetId ? pendingId : id)))
-    if (captainId === targetId) {
-      setCaptainId(pendingId)
-    }
+    const nextTeam = teamIds.map(id => (id === targetId ? pendingId : id))
+    const nextCaptain = captainId === targetId ? pendingId : captainId
+    setTeamState({ teamIds: nextTeam, captainId: nextCaptain })
     setPendingId(null)
   }
 

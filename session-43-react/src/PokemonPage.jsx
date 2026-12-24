@@ -32,23 +32,17 @@ export default function PokemonPage({ roster = [] }) {
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 text-slate-100 sm:px-6">
-      {/* <Link
-        to="/"
-        className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-sky-400/60 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
-      >
-        <span aria-hidden="true">←</span> Back to roster
-      </Link> */}
       <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-stone-700 underline-offset-4 hover:text-red-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          className="inline-flex items-center gap-2 text-slate-200 underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
         >
           <span aria-hidden="true">←</span> Back to roster
         </Link>
         {returnState && (
           <Link
             to="/team"
-            className="inline-flex items-center gap-2 text-stone-700 underline-offset-4 hover:text-red-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            className="inline-flex items-center gap-2 text-slate-200 underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             <span aria-hidden="true">←</span> Back to team
           </Link>

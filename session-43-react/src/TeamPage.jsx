@@ -3,14 +3,38 @@ import { Link } from "react-router";
 const secondaryButtonClass =
   "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700";
 
+function artworkUrl(id) {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+}
+
+function TypeBadges({ type }) {
+  const types = String(type || "")
+    .split(" / ")
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {types.map((t) => (
+        <span
+          key={t}
+          className="rounded-full bg-stone-200 px-2.5 py-0.5 text-xs font-semibold text-slate-800"
+        >
+          {t}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export default function TeamPage({ members, onRemove }) {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6">
       <section className="space-y-1">
-        <h1 className="text-4xl font-black tracking-tight text-slate-900">
+        <h1 className="text-4xl font-black tracking-tight text-white">
           Your team
         </h1>
-        <p className="text-stone-600">Team count: {members.length}</p>
+        <p className="text-slate-300">Team count: {members.length}</p>
       </section>
 
       {members.length === 0 ? (
