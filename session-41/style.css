@@ -1,0 +1,84 @@
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background-color: #f0f4f8;
+  color: #102a43;
+  max-width: 400px;
+  margin: 40px auto;
+  padding: 0 16px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: #ffffff;
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid #bcccdc;
+}
+
+input, textarea {
+  padding: 8px;
+  border: 1px solid #9fb3c8;
+  border-radius: 6px;
+  background-color: inherit;
+  color: inherit;
+  font: inherit;
+}
+
+textarea {
+  height: 90px;
+}
+
+button {
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+button[type="submit"] {
+  background-color: #102a43;
+  color: #f0f4f8;
+}
+
+#theme, #text-size {
+  width: 100%;
+  margin-top: 8px;
+  background-color: #d9e2ec;
+  color: #102a43;
+}
+
+/* --- TEXT SIZE --- */
+body.large-text {
+  font-size: 20px;
+}
+
+/* --- DARK MODE (NAVY SHADES) --- */
+body.dark-mode {
+  background-color: #0a192f;
+  color: #e6f1ff;
+}
+
+body.dark-mode form {
+  background-color: #112240;
+  border-color: #233554;
+}
+
+body.dark-mode input,
+body.dark-mode textarea {
+  border-color: #233554;
+}
+
+body.dark-mode button[type="submit"] {
+  background-color: #64ffda;
+  color: #0a192f;
+  font-weight: bold;
+}
+
+body.dark-mode #theme,
+body.dark-mode #text-size {
+  background-color: #1d3557;
+  color: #e6f1ff;
+}

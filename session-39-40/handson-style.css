@@ -1,0 +1,97 @@
+body {
+  font-family: "Poppins", Arial, sans-serif;
+  background-color: #EFF7F6;
+  color: #12403B;
+  margin: 0 ;
+  padding: 20px;
+}
+
+h2 {
+  background-color: #40E0D0;
+  padding: 10px 10px;
+  border-radius: 8px;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  background-color: #B2F7EF;
+  padding: 10px 10px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+}
+
+#skillCount {
+  font-weight: bold;
+}
+
+#projectCard {
+  background-color: #D1F7F3;
+  border: 2px solid #79ECE0;
+  border-radius: 10px;
+  padding: 5px 10px;
+}
+
+.visitor-section {
+  max-width: 600px;
+  margin: 40px auto;
+  text-align: center;
+  padding: 20px;
+}
+
+.comment-box {
+  border: 2px solid #93d0c5;
+  background-color: #f8f2ff;
+  border-radius: 10px;
+  padding: 30px;
+  min-height: 60px;
+  color: #333;
+  font-size: 16px;
+}
+
+#list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+
+.highlight {
+  background-color: rgb(164, 232, 232);
+}
+
+button {
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: #14919b;
+  border: 1px solid #0d7377;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+
+button:hover {
+  background-color: #0d7377;
+}
+
+.filter-btn {
+  background-color: #e0f7f6;
+  color: #0b5c61;
+  border-color: #a8e6e2;
+}
+
+.filter-btn:hover {
+  background-color: #c2efec;
+}
+
+.filter-btn.active {
+  background-color: #14919b;
+  color: #ffffff;
+  border-color: #0d7377;
+}
