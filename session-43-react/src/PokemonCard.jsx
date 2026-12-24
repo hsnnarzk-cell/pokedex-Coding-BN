@@ -36,7 +36,9 @@ export default function PokemonCard({
   onToggleTeam,
 }) {
   const [trainingLevel, setTrainingLevel] = useState(1);
-  const types = pokemon.type.split(" / ");
+  // const types = pokemon.type.split(" / ");
+  const types = String(pokemon.type || "").split(" / ");
+
 
   return (
     <article

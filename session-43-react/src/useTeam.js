@@ -120,6 +120,7 @@ export default function useTeam(validIds) {
 
   function replaceMember(targetId) {
     if (pendingId === null) return
+     if (teamIds.includes(pendingId) && targetId !== pendingId) return
     const nextTeam = teamIds.map(id => (id === targetId ? pendingId : id))
     const nextCaptain = captainId === targetId ? pendingId : captainId
     setTeamState({ teamIds: nextTeam, captainId: nextCaptain })

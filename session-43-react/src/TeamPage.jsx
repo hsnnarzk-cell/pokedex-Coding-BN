@@ -59,7 +59,7 @@ export default function TeamPage({ members, onRemove }) {
                   <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-[#f4efe4]">
                     <img
                       src={artworkUrl(pokemon.id)}
-                      alt=""
+                      alt="${pokemon.name} official artwork"
                       className="h-16 w-16 object-contain"
                     />
                   </div>
