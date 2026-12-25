@@ -11,7 +11,6 @@ import PokemonPage, { MissingPage } from "./PokemonPage.jsx";
 import PokemonDetails from "./PokemonDetails.jsx";
 import TeamPage from "./TeamPage.jsx";
 import TrainerNote from "./TrainerNote.jsx";
-import TeamSummary from "./TeamSummary.jsx";
 import useTeam from "./useTeam.js";
 
 const pageSize = 12;
@@ -250,7 +249,7 @@ export default function App() {
 
       {errorMsg && <p role="status" className="my-2 text-xs text-amber-200">{errorMsg}</p>}
 
-      <div className="my-6">
+      {/* <div className="my-6">
         <TeamSummary
           members={members}
           captainId={captainId}
@@ -261,7 +260,7 @@ export default function App() {
           onReplace={replaceMember}
           onCancel={cancelReplacement}
         />
-      </div>
+      </div> */}
 
       <div className="my-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-300">
         <p role="status">
