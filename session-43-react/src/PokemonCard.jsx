@@ -36,8 +36,7 @@ export default function PokemonCard({
   onToggleTeam,
 }) {
   const [trainingLevel, setTrainingLevel] = useState(1);
-  // const types = pokemon.type.split(" / ");
-  const types = String(pokemon.type || "").split(" / ");
+  const types = String(pokemon.type || "").split(" / ") .filter(Boolean);
 
 
   return (
@@ -86,19 +85,27 @@ export default function PokemonCard({
         </div>
       </div>
 
-      <div className="mt-3 flex h-44 items-center justify-center overflow-hidden rounded-xl bg-slate-800/70 p-3">
-        <img
-          src={artworkUrl(pokemon.id)}
-          alt={`${pokemon.name} official artwork`}
-          loading="lazy"
-          className="h-full w-full max-h-36 max-w-36 object-contain"
-        />
-      </div>
-
-      <div className="mt-4 space-y-2">
+            <div className="mt-3 space-y-2">
         <h3 className="text-xl font-bold tracking-tight text-white">
-          {pokemon.name}
-        </h3>
+          <Link
+            to={`/pokemon/${pokemon.id}`}
+            className="group flex w-full flex-col gap-3 underline-offset-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+          >
+            <span className="flex h-44 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-800/70 p-3">
+              <img
+                src={artworkUrl(pokemon.id)}
+                alt={`${pokemon.name} official artwork`}
+                loading="lazy"
+                className="h-full w-full max-h-36 max-w-36 object-contain"
+              />
+          </span>
+          <span className="transition group-hover:text-purple-300 group-hover:underline">
+             {pokemon.name}
+        </span>
+      </Link>
+    </h3>
+
+
         <div className="flex flex-wrap gap-1.5">
           {types.map((typeName) => (
             <span
