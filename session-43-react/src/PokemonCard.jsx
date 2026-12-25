@@ -63,6 +63,26 @@ export default function PokemonCard({
               On team
             </span>
           )}
+
+          <button
+            type="button"
+            disabled={teamLocked && !isTeamMember}
+            onClick={onToggleTeam}
+            aria-label={isTeamMember ? `Remove ${pokemon.name} from team` : `Add ${pokemon.name} to team`}
+            title={isTeamMember ? "Remove from team" : "Add to team"}
+            className={`group inline-flex h-7 items-center overflow-hidden rounded-full border px-2 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:cursor-not-allowed disabled:opacity-40 ${
+              isTeamMember
+                ? "border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700"
+                : "border-purple-500/70 bg-purple-600 text-white hover:bg-purple-500"
+            }`}
+          >
+            <span aria-hidden="true" className="text-sm leading-none">
+              {isTeamMember ? "−" : "+"}
+            </span>
+            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:ml-1.5 group-hover:max-w-[9rem] group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-[9rem] group-focus-visible:opacity-100">
+              {isTeamMember ? "Remove" : "Add to team"}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -91,26 +111,6 @@ export default function PokemonCard({
         </div>
         <p className="text-sm leading-6 text-slate-300">{pokemon.description}</p>
       </div>
-
-      {/* <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={teamLocked && !isTeamMember}
-          className={isTeamMember ? secondaryButtonClass : primaryButtonClass}
-          aria-pressed={isTeamMember}
-          onClick={onToggleTeam}
-        >
-          {isTeamMember ? "Remove from team" : "Add to team"}
-        </button>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          aria-expanded={isOpen}
-          onClick={onToggleDetails}
-        >
-          {isOpen ? "Hide details" : "Show details"}
-        </button>
-      </div> */}
 
       <p className="mt-4 border-t border-slate-700/80 pt-3">
         <Link
