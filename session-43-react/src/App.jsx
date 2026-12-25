@@ -125,6 +125,14 @@ export default function App() {
     replaceMember,
   } = useTeam(validIds);
 
+  function handleToggleTeam(id) {
+  const targetId = Number(id);
+  if (pendingId !== null && teamIds.includes(targetId)) {
+    cancelReplacement();
+  }
+  toggleMember(targetId);
+}
+
   const members = teamIds
     .map((id) => roster.find((p) => p.id === id) || pokemonList.find((p) => p.id === id))
     .filter(Boolean);
@@ -302,9 +310,9 @@ export default function App() {
               isOpen={openId === pokemon.id}
               onToggleDetails={() => setOpenId((cur) => (cur === pokemon.id ? null : pokemon.id))}
               isTeamMember={teamIds.includes(pokemon.id)}
-              isCaptain={captainId === pokemon.id}
+              isCaptain={captainId === Number(pokemon.id)}
               teamLocked={pendingId !== null}
-              onToggleTeam={() => toggleMember(pokemon.id)}
+              onToggleTeam={() => handleToggleTeam(pokemon.id)}
               Details={PokemonDetails}
             />
           ))}
@@ -341,7 +349,10 @@ export default function App() {
               members={members}
               captainId={captainId}
               pendingPokemon={pendingPokemon}
-              onRemove={removeMember}
+              onRemove={(id) => {
+                if (pendingId !== null) cancelReplacement();
+                removeMember(Number(id));
+              }}
               onCaptain={makeCaptain}
               onReplace={replaceMember}
               onCancel={cancelReplacement}
