@@ -92,7 +92,7 @@ export default function PokemonCard({
         <p className="text-sm leading-6 text-slate-300">{pokemon.description}</p>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
           disabled={teamLocked && !isTeamMember}
@@ -110,14 +110,14 @@ export default function PokemonCard({
         >
           {isOpen ? "Hide details" : "Show details"}
         </button>
-      </div>
+      </div> */}
 
       <p className="mt-4 border-t border-slate-700/80 pt-3">
         <Link
           to={`/pokemon/${pokemon.id}`}
           className="inline-flex items-center gap-2 text-sm font-semibold text-purple-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
         >
-          Open {pokemon.name} page <span aria-hidden="true">→</span>
+          Details <span aria-hidden="true">→</span>
         </Link>
       </p>
 
