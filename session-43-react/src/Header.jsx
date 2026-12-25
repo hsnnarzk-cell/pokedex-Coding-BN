@@ -3,9 +3,9 @@ import { Link } from "react-router";
 const navLinkClass =
   "rounded-full px-3 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400";
 
-function showTeamHelp() {
-  alert("Select the Pokemon you want on your team.");
-}
+// function showTeamHelp() {
+//   alert("Select the Pokemon you want on your team.");
+// }
 
 export default function Header({ teamCount = 0 }) {
   return (
@@ -20,24 +20,24 @@ export default function Header({ teamCount = 0 }) {
             <span className="relative h-3 w-3 rounded-full border-2 border-slate-950 bg-rose-400" />
           </span>
           <span className="text-lg font-black tracking-tight text-white">
-            Kanto Pokédex
+            My Pokédex
           </span>
         </div>
 
         <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1">
           <Link to="/" className={navLinkClass}>
-            Roster
+            Field guide
           </Link>
           <Link to="/team" className={navLinkClass}>
-            Team ({teamCount})
+            Team builder ({teamCount})
           </Link>
-          <button
+          {/* <button
             type="button"
             onClick={showTeamHelp}
             className={navLinkClass}
           >
             Team Help
-          </button>
+          </button> */}
         </nav>
       </div>
 
