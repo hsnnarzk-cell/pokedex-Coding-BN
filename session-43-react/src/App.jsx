@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
-import { Route, Routes } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Route, Routes, useSearchParams } from "react-router";
 import "./index.css";
 import "./App.css";
+import pokemonList from "./pokemonList.js";
 import Header from "./Header.jsx";
 import Footer from "./Footer.jsx";
 import Section from "./Section.jsx";
@@ -13,73 +14,105 @@ import TrainerNote from "./TrainerNote.jsx";
 import TeamSummary from "./TeamSummary.jsx";
 import useTeam from "./useTeam.js";
 
+const pageSize = 12;
+const types = [
+  "All", "Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting",
+  "Poison", "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon",
+  "Dark", "Steel", "Fairy",
+];
 
-  // === Pokemon data ===
-  const starters = [
-    {
-    id: 1,
-    name: "Bulbasaur",
-    type: "Grass",
-    description: "A Grass-type starter Pokémon.",
-  },
-  {
-    id: 4,
-    name: "Charmander",
-    type: "Fire",
-    description: "A Fire-type starter Pokémon.",
-  },
-  {
-    id: 7,
-    name: "Squirtle",
-    type: "Water",
-    description: "A Water-type starter Pokémon.",
-  },
-];
-  
-const otherPokemon = [
-  {
-    id: 25,
-    name: "Pikachu",
-    type: "Electric",
-    description: "An Electric-type Pokémon.",
-  },
-  {
-    id: 74,
-    name: "Geodude",
-    type: "Rock",
-    description: "A Rock-type Pokémon.",
-  },
-  {
-    id: 133,
-    name: "Eevee",
-    type: "Normal",
-    description: "A Normal-type Pokémon.",
-  },
-  {
-    id: 37,
-    name: "Vulpix",
-    type: "Fire",
-    description: "A Fire-type Pokémon.",
-  },
-  {
-    id: 54,
-    name: "Psyduck",
-    type: "Water",
-    description: "A Water-type Pokémon.",
-  },
-];
+function formatName(apiName) {
+  return apiName
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
 
 export default function App() {
-  const roster = useMemo(() => [...starters, ...otherPokemon], []);
-  const validIds = useMemo(
-    () => new Set(roster.map((pokemon) => pokemon.id)),
-    [roster]
-  );
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") || "";
+  const type = params.get("type") || "All";
+  const sortBy = params.get("sort") === "name" ? "name" : "number";
+  const page = Math.max(1, Number(params.get("page")) || 1);
 
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("All");
+  const [liveList, setLiveList] = useState([]);
+  const [useSample, setUseSample] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
   const [openId, setOpenId] = useState(null);
-  const [sortBy, setSortBy] = useState("number");
+  const [stats, setStats] = useState({});
+  const seenRef = useRef({});
+
+  function setParam(key, value) {
+    const next = new URLSearchParams(params);
+    if (!value || value === "All" || (key === "sort" && value === "number") || (key === "page" && value <= 1)) {
+      next.delete(key);
+    } else {
+      next.set(key, String(value));
+    }
+    if (key !== "page") {
+      next.delete("page");
+    }
+    setParams(next);
+  }
+
+  function clearFilters() {
+    setParams(new URLSearchParams());
+  }
+
+  useEffect(() => {
+    if (useSample) {
+      setLoading(false);
+      return;
+    }
+
+    const ac = new AbortController();
+    setLoading(true);
+    setErrorMsg("");
+
+    fetch("https://pokeapi.co/api/v2/pokemon?limit=1025&offset=0", { signal: ac.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error("bad response");
+        return res.json();
+      })
+      .then((data) => {
+        const items = [];
+        for (const entry of data.results || []) {
+          const parts = entry.url.split("/").filter(Boolean);
+          const id = Number(parts[parts.length - 1]);
+          if (id >= 1 && id <= 1025) {
+            items.push({ id, name: formatName(entry.name), type: "", types: [], description: "" });
+          }
+        }
+        setLiveList(items);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") return;
+        setUseSample(true);
+        setErrorMsg("Live list failed, using sample list.");
+        setLoading(false);
+      });
+
+    return () => ac.abort();
+  }, [useSample]);
+
+  const roster = useMemo(() => {
+    const base = useSample || liveList.length === 0 ? pokemonList : liveList;
+    return base.map((p) => {
+      const saved = stats[p.id] || seenRef.current[p.id];
+      const types = saved?.types || String(p.type || "").split(" / ").filter(Boolean);
+      return { ...p, types, type: types.join(" / "), bst: saved?.bst ?? null };
+    });
+  }, [liveList, useSample, stats]);
+
+  const validIds = useMemo(() => {
+    const set = new Set(pokemonList.map((p) => p.id));
+    if (!useSample) {
+      for (let id = 1; id <= 1025; id++) set.add(id);
+    }
+    return set;
+  }, [useSample]);
 
   const {
     teamIds,
@@ -94,54 +127,67 @@ export default function App() {
   } = useTeam(validIds);
 
   const members = teamIds
-    .map((id) => roster.find((pokemon) => pokemon.id === id))
+    .map((id) => roster.find((p) => p.id === id) || pokemonList.find((p) => p.id === id))
     .filter(Boolean);
   const pendingPokemon =
-    roster.find((pokemon) => pokemon.id === pendingId) ?? null;
+    roster.find((p) => p.id === pendingId) ||
+    pokemonList.find((p) => p.id === pendingId) ||
+    null;
 
-  const searchText = query.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase().replace(/^#/, "");
+    return roster
+      .filter((p) => {
+        const hitNameOrId = !needle || p.name.toLowerCase().includes(needle) || String(p.id).includes(needle);
+        const hitType = type === "All" || p.types.some((t) => t.toLowerCase() === type.toLowerCase());
+        return hitNameOrId && hitType;
+      })
+      .sort((a, b) => (sortBy === "name" ? a.name.localeCompare(b.name) : a.id - b.id));
+  }, [roster, q, type, sortBy]);
 
-  function toggleDetails(id) {
-    setOpenId((current) => (current === id ? null : id));
-  }
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * pageSize;
+  const visiblePokemon = filtered.slice(start, start + pageSize);
 
-  function matchesFilter(pokemon) {
-    const matchesSearch = pokemon.name.toLowerCase().includes(searchText);
-    const matchesType =
-      type === "All" || pokemon.type.split(" / ").includes(type);
-    return matchesSearch && matchesType;
-  }
+  useEffect(() => {
+    if (useSample || visiblePokemon.length === 0) return;
+    const ac = new AbortController();
 
-  const filteredStarters = starters.filter(matchesFilter);
-  const filteredOtherPokemon = otherPokemon.filter(matchesFilter);
-  const filteredRoster = roster.filter(matchesFilter);
-
-  function sortPokemon(a, b) {
-    if (sortBy === "name") {
-      return a.name.localeCompare(b.name);
+    async function loadVisible() {
+      const updates = {};
+      for (const p of visiblePokemon) {
+        if (seenRef.current[p.id]) continue;
+        try {
+          const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${p.id}`, { signal: ac.signal });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const types = (data.types || []).map((t) => formatName(t.type.name));
+          const bst = (data.stats || []).reduce((sum, s) => sum + (s.base_stat || 0), 0);
+          seenRef.current[p.id] = { types, bst };
+          updates[p.id] = { types, bst };
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        setStats((prev) => ({ ...prev, ...updates }));
+      }
     }
-    return a.id - b.id;
-  }
 
-  const sortedStarters = [...filteredStarters].sort(sortPokemon);
-  const sortedOtherPokemon = [...filteredOtherPokemon].sort(sortPokemon);
-
-  function clearFilters() {
-    setQuery("");
-    setType("All");
-    setSortBy("number");
-  }
+    loadVisible();
+    return () => ac.abort();
+  }, [visiblePokemon, useSample]);
 
   const rosterPage = (
     <>
-      {/* Search and Type Controls */}
       <div className="my-6 flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1 text-sm text-slate-200">
           Search Pokémon
           <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Bulbasaur..."
+            value={q}
+            onChange={(e) => setParam("q", e.target.value)}
+            placeholder="Bulbasaur or 1..."
             className="rounded-xl border border-purple-400/30 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none"
           />
         </label>
@@ -150,18 +196,48 @@ export default function App() {
           Type
           <select
             value={type}
-            onChange={(e) => setType(e.target.value)}
+            onChange={(e) => setParam("type", e.target.value)}
             className="rounded-xl border border-purple-400/30 bg-slate-900/80 px-3.5 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
           >
-            {["All", "Grass", "Fire", "Water", "Electric", "Rock", "Normal"].map(
-              (t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              )
-            )}
+            {types.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
           </select>
         </label>
+
+        <label className="flex flex-col gap-1 text-xs font-medium text-purple-200">
+          SortBy
+          <select
+            value={sortBy}
+            onChange={(e) => setParam("sort", e.target.value)}
+            className="rounded-xl border border-purple-400/30 bg-slate-900/80 px-3.5 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
+          >
+            <option value="number">Pokemon Number</option>
+            <option value="name">Name A-Z</option>
+          </select>
+        </label>
+
+        <button
+          type="button"
+          onClick={() => {
+            setUseSample(false);
+            setParam("page", 1);
+          }}
+          className={`rounded-xl border px-3.5 py-2 text-sm ${!useSample ? "border-purple-400 bg-purple-600" : "border-slate-500 text-slate-200"}`}
+        >
+          Live
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setUseSample(true);
+            setParam("page", 1);
+          }}
+          className={`rounded-xl border px-3.5 py-2 text-sm ${useSample ? "border-purple-400 bg-purple-600" : "border-slate-500 text-slate-200"}`}
+        >
+          Sample
+        </button>
 
         <button
           type="button"
@@ -170,19 +246,9 @@ export default function App() {
         >
           Clear Filters
         </button>
-
-        <label className="flex flex-col gap-1 text-xs font-medium text-purple-200">
-          SortBy
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-xl border border-purple-400/30 bg-slate-900/80 px-3.5 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
-          >
-            <option value="number">Pokemon Number</option>
-            <option value="name">Name A-Z</option>
-          </select>
-        </label>
       </div>
+
+      {errorMsg && <p role="status" className="my-2 text-xs text-amber-200">{errorMsg}</p>}
 
       <div className="my-6">
         <TeamSummary
@@ -197,22 +263,45 @@ export default function App() {
         />
       </div>
 
-      <p role="status" className="my-4 text-sm text-slate-300">
-        {filteredRoster.length} Pokémon found
-      </p>
+      <div className="my-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-300">
+        <p role="status">
+          {loading
+            ? "Loading..."
+            : `Showing ${filtered.length ? start + 1 : 0}–${Math.min(filtered.length, start + visiblePokemon.length)} of ${filtered.length}`}
+        </p>
 
-      {/* Kanto Starters */}
-      <Section title="Kanto Starters">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => setParam("page", currentPage - 1)}
+            className="rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 disabled:opacity-40"
+          >
+            Prev
+          </button>
+          <span>{currentPage} / {totalPages}</span>
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => setParam("page", currentPage + 1)}
+            className="rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      <Section title="Field Guide">
         <div
           id="starter-pokemon"
           className="my-10 grid grid-cols-1 gap-4 text-slate-100 md:grid-cols-2 lg:grid-cols-3"
         >
-          {sortedStarters.map((pokemon) => (
+          {visiblePokemon.map((pokemon) => (
             <PokemonCard
               key={pokemon.id}
               pokemon={pokemon}
               isOpen={openId === pokemon.id}
-              onToggleDetails={() => toggleDetails(pokemon.id)}
+              onToggleDetails={() => setOpenId((cur) => (cur === pokemon.id ? null : pokemon.id))}
               isTeamMember={teamIds.includes(pokemon.id)}
               isCaptain={captainId === pokemon.id}
               teamLocked={pendingId !== null}
@@ -223,38 +312,14 @@ export default function App() {
         </div>
       </Section>
 
-      {/* Other Kanto Pokemon */}
-      <Section title="Other Kanto Pokemon">
-        <div className="my-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {sortedOtherPokemon.map((pokemon) => (
-            <PokemonCard
-              key={pokemon.id}
-              pokemon={pokemon}
-              isOpen={openId === pokemon.id}
-              onToggleDetails={() => toggleDetails(pokemon.id)}
-              isTeamMember={teamIds.includes(pokemon.id)}
-              isCaptain={captainId === pokemon.id}
-              teamLocked={pendingId !== null}
-              onToggleTeam={() => toggleMember(pokemon.id)}
-              Details={PokemonDetails}
-            />
-          ))}
-        </div>
-      </Section>
-
-      {filteredRoster.length === 0 && (
-        <p className="my-6 text-sm text-slate-300">
-          No Pokemon match that search
-        </p>
+      {!loading && filtered.length === 0 && (
+        <p className="my-6 text-sm text-slate-300">No Pokemon match that search</p>
       )}
 
       <Section title="Trainer's Guide">
         <div className="my-6 space-y-4">
           <TrainerNote roster={roster} />
-          <p>
-            Your first Pokemon will be your partner on the whole journey, so
-            choose carefully.
-          </p>
+          <p>Your first Pokemon will be your partner on the whole journey, so choose carefully.</p>
           <ul className="mt-2 list-disc pl-5">
             <li>Pick the one you like the most that you find it very cute.</li>
             <li>Fire beats Grass, Grass beats Water, Water beats Fire.</li>
