@@ -1,28 +1,9 @@
-// export default function PokemonCard() {
-//   const name = "Bulbasaur";
-
-//   return (
-//     <article className="p-4 border rounded-md">
-//       <h2 className="text-red-300 hover:text-blue-400">{name}</h2>
-//       <p className="text-slate-300">A Grass-type starter Pokémon.</p>
-//       {/* <input type="text" className="border border-white rounded-md focus:border-emerald-500 outline-0 ring-0" /> */}
-//       <button className="bg-red-300 text-slate-700 px-4 py-2 rounded-md">
-//         See Pokemon Detail
-//       </button>
-//     </article>
-//   );
-// }
-
 import { useState } from "react";
 import { Link } from "react-router";
 import { getTypeBadgeClass } from "./typeStyles.js";
 
-
 const secondaryButtonClass =
   "rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:cursor-not-allowed disabled:opacity-40";
-const primaryButtonClass =
-  "rounded-lg border border-purple-500 bg-purple-600 px-3 py-2 text-sm font-semibold text-white hover:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400";
-
 
 function artworkUrl(id) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
@@ -30,6 +11,7 @@ function artworkUrl(id) {
 
 export default function PokemonCard({
   pokemon,
+  viewMode = "grid",
   isOpen,
   onToggleDetails,
   Details,
@@ -39,10 +21,83 @@ export default function PokemonCard({
   onToggleTeam,
 }) {
   const [trainingLevel, setTrainingLevel] = useState(1);
-  const types = String(pokemon.type || "").split(" / ") .filter(Boolean);
+  const types = String(pokemon.type || "")
+    .split(" / ")
+    .filter(Boolean);
 
+  const listRow = (
+    <article
+      className={`flex items-center gap-3 rounded-2xl border p-3 transition ${
+        isTeamMember
+          ? "border-purple-400/70 bg-slate-900 ring-1 ring-purple-500/30"
+          : "border-slate-700/80 bg-slate-900/90 hover:border-slate-600"
+      }`}
+    >
+      <Link
+        to={`/pokemon/${pokemon.id}`}
+        className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-800/70 p-1.5 no-underline hover:no-underline"
+      >
+        <span className="absolute top-1 left-1.5 text-[10px] font-medium tabular-nums text-slate-400">
+          #{String(pokemon.id).padStart(3, "0")}
+        </span>
+        <img
+          src={artworkUrl(pokemon.id)}
+          alt={`${pokemon.name} official artwork`}
+          loading="lazy"
+          className="h-14 w-14 object-contain"
+        />
+      </Link>
 
-  return (
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <Link
+          to={`/pokemon/${pokemon.id}`}
+          className="block truncate text-base font-bold text-white no-underline hover:text-purple-300 hover:no-underline"
+        >
+          {pokemon.name}
+        </Link>
+        <div className="flex flex-wrap gap-1.5">
+          {types.map((typeName) => (
+            <span
+              key={typeName}
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${getTypeBadgeClass(typeName)}`}
+            >
+              {typeName}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          disabled={teamLocked && !isTeamMember}
+          onClick={onToggleTeam}
+          aria-label={
+            isTeamMember
+              ? `Remove ${pokemon.name} from team`
+              : `Add ${pokemon.name} to team`
+          }
+          className={`whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+            isTeamMember
+              ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
+              : "border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700"
+          }`}
+        >
+          {isTeamMember ? "✓ In team" : "+ Add"}
+        </button>
+
+        <Link
+          to={`/pokemon/${pokemon.id}`}
+          aria-label={`Open ${pokemon.name} details`}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 no-underline hover:border-slate-500 hover:text-white hover:no-underline"
+        >
+          ↗
+        </Link>
+      </div>
+    </article>
+  );
+
+  const gridCard = (
     <article
       className={`flex h-full flex-col rounded-2xl border p-4 shadow-sm transition-all hover:shadow-md ${
         isTeamMember
@@ -70,7 +125,11 @@ export default function PokemonCard({
             type="button"
             disabled={teamLocked && !isTeamMember}
             onClick={onToggleTeam}
-            aria-label={isTeamMember ? `Remove ${pokemon.name} from team` : `Add ${pokemon.name} to team`}
+            aria-label={
+              isTeamMember
+                ? `Remove ${pokemon.name} from team`
+                : `Add ${pokemon.name} to team`
+            }
             title={isTeamMember ? "Remove from team" : "Add to team"}
             className={`group inline-flex h-7 items-center overflow-hidden rounded-full border px-2 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:cursor-not-allowed disabled:opacity-40 ${
               isTeamMember
@@ -88,37 +147,36 @@ export default function PokemonCard({
         </div>
       </div>
 
-            <div className="mt-3 space-y-2">
+      <div className="mt-3 space-y-2">
         <h3 className="text-xl font-bold tracking-tight text-white">
           <Link
             to={`/pokemon/${pokemon.id}`}
-            className="group flex w-full flex-col gap-3 underline-offset-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+            className="group flex w-full flex-col gap-3 no-underline underline-offset-4 transition hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
           >
             <span className="flex h-44 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-800/70 p-3">
               <img
                 src={artworkUrl(pokemon.id)}
                 alt={`${pokemon.name} official artwork`}
                 loading="lazy"
-                className="h-full w-full max-h-36 max-w-36 object-contain"
+                className="h-full max-h-36 w-full max-w-36 object-contain"
               />
-          </span>
-          <span className="transition group-hover:text-purple-300">
-             {pokemon.name}
-        </span>
-      </Link>
-    </h3>
+            </span>
+            <span className="no-underline transition group-hover:text-purple-300 group-hover:no-underline">
+              {pokemon.name}
+            </span>
+          </Link>
+        </h3>
 
-
-    <div className="flex flex-wrap gap-1.5">
-    {types.map((typeName) => (
-     <span
-        key={typeName}
-      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getTypeBadgeClass(typeName)}`}
-    >
-      {typeName}
-    </span>
-  ))}
-</div>
+        <div className="flex flex-wrap gap-1.5">
+          {types.map((typeName) => (
+            <span
+              key={typeName}
+              className={`rounded-full border px-3 py-0.5 text-xs font-medium ${getTypeBadgeClass(typeName)}`}
+            >
+              {typeName}
+            </span>
+          ))}
+        </div>
         <p className="text-sm leading-6 text-slate-300">{pokemon.description}</p>
       </div>
 
@@ -172,5 +230,16 @@ export default function PokemonCard({
         </div>
       )}
     </article>
+  );
+
+  if (viewMode === "list") {
+    return listRow;
+  }
+
+  return (
+    <>
+      <div className="md:hidden">{listRow}</div>
+      <div className="hidden h-full md:block">{gridCard}</div>
+    </>
   );
 }

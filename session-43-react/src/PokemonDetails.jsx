@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 
-const ENDPOINT = "https://pokeapi.co/api/v2/pokemon";
+const endPoint = "https://pokeapi.co/api/v2/pokemon";
 
-const STAT_NAMES = {
+const statNames = {
   hp: "HP",
   attack: "Attack",
   defense: "Defense",
@@ -18,40 +17,6 @@ function cleanName(name) {
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-}
-
-function getIdFromUrl(url) {
-  if (!url) return 0;
-  const parts = url.split("/").filter(Boolean);
-  return Number(parts[parts.length - 1]);
-}
-
-function getChainStages(chain, list = []) {
-  if (!chain) return list;
-  const detail = chain.evolution_details && chain.evolution_details[0];
-  let requirement = "";
-  if (detail) {
-    if (detail.min_level) requirement = `Lv. ${detail.min_level}`;
-    else if (detail.item) requirement = cleanName(detail.item.name);
-    else if (detail.trigger) requirement = cleanName(detail.trigger.name);
-  }
-
-  list.push({
-    id: getIdFromUrl(chain.species.url),
-    name: cleanName(chain.species.name),
-    requirement,
-  });
-
-  for (const next of chain.evolves_to || []) {
-    getChainStages(next, list);
-  }
-  return list;
-}
-
-function formatMultiplier(m) {
-  if (m === 0.25) return "1/4x";
-  if (m === 0.5) return "1/2x";
-  return `${m}x`;
 }
 
 function readFacts(storageKey) {
@@ -79,7 +44,7 @@ export default function PokemonDetails({ id }) {
 
     async function loadDetails() {
       try {
-        const response = await fetch(`${ENDPOINT}/${id}/`, { cache: "no-store" });
+        const response = await fetch(`${endPoint}/${id}/`, { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
 
@@ -99,48 +64,9 @@ export default function PokemonDetails({ id }) {
         for (const s of data.stats || []) {
           total += s.base_stat;
           stats.push({
-            name: STAT_NAMES[s.stat.name] || cleanName(s.stat.name),
+            name: statNames[s.stat.name] || cleanName(s.stat.name),
             value: s.base_stat,
           });
-        }
-
-        // Defensive type matchups
-        const multMap = {};
-        for (const t of data.types || []) {
-          const typeRes = await fetch(t.type.url);
-          if (!typeRes.ok) continue;
-          const typeJson = await typeRes.json();
-          const rel = typeJson.damage_relations || {};
-
-          for (const x of rel.double_damage_from || []) {
-            multMap[x.name] = (multMap[x.name] || 1) * 2;
-          }
-          for (const x of rel.half_damage_from || []) {
-            multMap[x.name] = (multMap[x.name] || 1) * 0.5;
-          }
-          for (const x of rel.no_damage_from || []) {
-            multMap[x.name] = 0;
-          }
-        }
-
-        const weak = [];
-        const resistant = [];
-        const immune = [];
-        for (const typeName in multMap) {
-          const m = multMap[typeName];
-          const label = `${cleanName(typeName)} ${formatMultiplier(m)}`;
-          if (m === 0) immune.push(label);
-          else if (m > 1) weak.push(label);
-          else if (m < 1) resistant.push(label);
-        }
-
-        let evolutions = [];
-        if (species && species.evolution_chain && species.evolution_chain.url) {
-          const evoRes = await fetch(species.evolution_chain.url);
-          if (evoRes.ok) {
-            const evoJson = await evoRes.json();
-            evolutions = getChainStages(evoJson.chain);
-          }
         }
 
         if (ignore) return;
@@ -151,10 +77,6 @@ export default function PokemonDetails({ id }) {
           habitat: species && species.habitat ? cleanName(species.habitat.name) : "Unknown",
           stats,
           total,
-          weak,
-          resistant,
-          immune,
-          evolutions,
           eggGroups:
             species && species.egg_groups
               ? species.egg_groups.map((g) => cleanName(g.name)).join(", ")
@@ -243,60 +165,9 @@ export default function PokemonDetails({ id }) {
             </div>
           )}
 
-          {(facts.weak || facts.resistant || facts.immune) && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-800 bg-slate-800/70 p-3">
-                <h2 className="text-xs font-bold text-white">Weak to</h2>
-                <p className="mt-1 text-xs text-slate-300">
-                  {facts.weak && facts.weak.length > 0 ? facts.weak.join(", ") : "None"}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-800/70 p-3">
-                <h2 className="text-xs font-bold text-white">Resistant to</h2>
-                <p className="mt-1 text-xs text-slate-300">
-                  {facts.resistant && facts.resistant.length > 0
-                    ? facts.resistant.join(", ")
-                    : "None"}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-800/70 p-3">
-                <h2 className="text-xs font-bold text-white">Immune to</h2>
-                <p className="mt-1 text-xs text-slate-300">
-                  {facts.immune && facts.immune.length > 0 ? facts.immune.join(", ") : "None"}
-                </p>
-              </div>
-            </div>
-          )}
+          <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-800/70 p-4"> 
 
-          {facts.evolutions && facts.evolutions.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-800/70 p-4">
-              <h2 className="text-xs font-bold text-white">Evolution Chain</h2>
-              <div className="flex flex-wrap items-center gap-2">
-                {facts.evolutions.map((evo, i) => (
-                  <span key={`${evo.id}-${i}`} className="flex items-center gap-2">
-                    {i > 0 && (
-                      <span className="text-xs text-slate-400">
-                        → {evo.requirement || "Evolve"} →
-                      </span>
-                    )}
-                    <Link
-                      to={`/pokemon/${evo.id}`}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                        evo.id === Number(id)
-                          ? "bg-purple-600 text-white"
-                          : "bg-slate-900 text-slate-200 hover:bg-slate-700"
-                      }`}
-                    >
-                      #{String(evo.id).padStart(3, "0")} {evo.name}
-                    </Link>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="rounded-xl border border-slate-800 bg-slate-800/70 p-4">
-            <h2 className="mb-2 text-xs font-bold text-white">Training</h2>
+            <h2 className="flex justify-between font-bold text-white">Training Stats</h2>
             <dl className="grid grid-cols-2 gap-3">
               <div>
                 <dt className="text-xs text-slate-400">Egg groups</dt>
