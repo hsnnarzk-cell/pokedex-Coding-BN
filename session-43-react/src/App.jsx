@@ -1,3 +1,4 @@
+import { getTypeBadgeClass } from "./typeStyles.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Route, Routes, useSearchParams } from "react-router";
 import "./index.css";
@@ -35,6 +36,7 @@ export default function App() {
   const page = Math.max(1, Number(params.get("page")) || 1);
 
   const [liveList, setLiveList] = useState([]);
+  const [viewMode, setViewMode] = useState("grid");
   const [useSample, setUseSample] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -66,6 +68,12 @@ export default function App() {
     }
 
     const ac = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      ac.abort();
+    }, 8000);
+
     setLoading(true);
     setErrorMsg("");
 
@@ -87,13 +95,21 @@ export default function App() {
         setLoading(false);
       })
       .catch((err) => {
-        if (err.name === "AbortError") return;
+        if (err.name === "AbortError" && !timedOut) return;
         setUseSample(true);
-        setErrorMsg("Live list failed, using sample list.");
+        setErrorMsg(
+          timedOut
+            ? "Live PokéAPI timed out. Showing the 25-Pokémon classroom sample."
+            : "Live list failed. Showing the 25-Pokémon classroom sample."
+        );
         setLoading(false);
-      });
+      })
+      .finally(() => clearTimeout(timer));
 
-    return () => ac.abort();
+    return () => {
+      clearTimeout(timer);
+      ac.abort();
+    };
   }, [useSample]);
 
   const roster = useMemo(() => {
@@ -125,13 +141,17 @@ export default function App() {
     replaceMember,
   } = useTeam(validIds);
 
+  const TEAM_LIMIT = 6;
+  const isTeamFull = teamIds.length >= TEAM_LIMIT;
+  const teamLocked = isTeamFull || pendingId !== null;
+
   function handleToggleTeam(id) {
-  const targetId = Number(id);
-  if (pendingId !== null && teamIds.includes(targetId)) {
-    cancelReplacement();
+    const targetId = Number(id);
+    if (pendingId !== null && teamIds.includes(targetId)) {
+      cancelReplacement();
+    }
+    toggleMember(targetId);
   }
-  toggleMember(targetId);
-}
 
   const members = teamIds
     .map((id) => roster.find((p) => p.id === id) || pokemonList.find((p) => p.id === id))
@@ -188,13 +208,43 @@ export default function App() {
 
   const rosterPage = (
     <>
-      <div className="my-6 flex flex-wrap items-end gap-4">
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-white">Field guide</h2>
+          <p className="mt-1 text-sm text-slate-300">
+          </p>
+         </div>
+
+        <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setViewMode("grid")}
+          className={`rounded-xl border px-3.5 py-2 text-sm ${
+             viewMode === "grid" ? "border-purple-400 bg-purple-600" : "border-slate-500 text-slate-200"
+            }`}
+          >
+            Grid
+          </button>
+
+          <button
+          type="button"
+          onClick={() => setViewMode("list")}
+          className={`rounded-xl border px-3.5 py-2 text-sm ${
+             viewMode === "list" ? "border-purple-400 bg-purple-600" : "border-slate-500 text-slate-200"
+            }`}
+          >
+            List
+          </button>
+         </div>
+        </div>
+
+        <div className="my-6 flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1 text-sm text-slate-200">
           Search Pokémon
           <input
             value={q}
             onChange={(e) => setParam("q", e.target.value)}
-            placeholder="Bulbasaur or 1..."
+            placeholder="Name or Number, e.g Squirtle or 9"
             className="rounded-xl border border-purple-400/30 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none"
           />
         </label>
@@ -219,20 +269,20 @@ export default function App() {
             onChange={(e) => setParam("sort", e.target.value)}
             className="rounded-xl border border-purple-400/30 bg-slate-900/80 px-3.5 py-2 text-sm text-white focus:border-purple-400 focus:outline-none"
           >
-            <option value="number">Pokemon Number</option>
+            <option value="number">Pokédex Number</option>
             <option value="name">Name A-Z</option>
           </select>
         </label>
-
-        <button
-          type="button"
-          onClick={() => {
+        
+          <button
+            type="button"
+            onClick={() => {
             setUseSample(false);
             setParam("page", 1);
           }}
           className={`rounded-xl border px-3.5 py-2 text-sm ${!useSample ? "border-purple-400 bg-purple-600" : "border-slate-500 text-slate-200"}`}
         >
-          Live
+          Live PokéAPI
         </button>
 
         <button
@@ -243,7 +293,7 @@ export default function App() {
           }}
           className={`rounded-xl border px-3.5 py-2 text-sm ${useSample ? "border-purple-400 bg-purple-600" : "border-slate-500 text-slate-200"}`}
         >
-          Sample
+         Use sample
         </button>
 
         <button
@@ -254,21 +304,15 @@ export default function App() {
           Clear Filters
         </button>
       </div>
+      
 
       {errorMsg && <p role="status" className="my-2 text-xs text-amber-200">{errorMsg}</p>}
 
-      {/* <div className="my-6">
-        <TeamSummary
-          members={members}
-          captainId={captainId}
-          pendingPokemon={pendingPokemon}
-          onRemove={removeMember}
-          onClear={clearTeam}
-          onCaptain={makeCaptain}
-          onReplace={replaceMember}
-          onCancel={cancelReplacement}
-        />
-      </div> */}
+      {isTeamFull && (
+        <p role="status" className="my-2 text-xs text-purple-200">
+          Team full ({teamIds.length}/{TEAM_LIMIT}). Remove a Pokémon to add another.
+        </p>
+      )}
 
       <div className="my-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-300">
         <p role="status">
@@ -298,26 +342,28 @@ export default function App() {
         </div>
       </div>
 
-      <Section title="Field Guide">
         <div
           id="starter-pokemon"
-          className="my-10 grid grid-cols-1 gap-4 text-slate-100 md:grid-cols-2 lg:grid-cols-3"
-        >
+          className={viewMode === "list"
+            ? "my-10 flex flex-col gap-3 text-slate-100"
+            : "my-10 grid grid-cols-1 gap-4 text-slate-100 md:grid-cols-2 lg:grid-cols-3"
+        }
+       >
           {visiblePokemon.map((pokemon) => (
             <PokemonCard
               key={pokemon.id}
               pokemon={pokemon}
+              viewMode={viewMode}
               isOpen={openId === pokemon.id}
               onToggleDetails={() => setOpenId((cur) => (cur === pokemon.id ? null : pokemon.id))}
               isTeamMember={teamIds.includes(pokemon.id)}
               isCaptain={captainId === Number(pokemon.id)}
-              teamLocked={pendingId !== null}
+              teamLocked={teamLocked}
               onToggleTeam={() => handleToggleTeam(pokemon.id)}
               Details={PokemonDetails}
             />
           ))}
         </div>
-      </Section>
 
       {!loading && filtered.length === 0 && (
         <p className="my-6 text-sm text-slate-300">No Pokemon match that search</p>
@@ -360,7 +406,18 @@ export default function App() {
             />
           }
         />
-        <Route path="/pokemon/:id" element={<PokemonPage roster={roster} />} />
+        <Route
+          path="/pokemon/:id"
+          element={
+            <PokemonPage
+              roster={roster}
+              teamIds={teamIds}
+              captainId={captainId}
+              teamLocked={teamLocked}
+              onToggleTeam={handleToggleTeam}
+            />
+          }
+        />
         <Route path="*" element={<MissingPage title="Page not found" />} />
       </Routes>
       <Footer />

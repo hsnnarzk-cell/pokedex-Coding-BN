@@ -15,11 +15,14 @@
 
 import { useState } from "react";
 import { Link } from "react-router";
+import { getTypeBadgeClass } from "./typeStyles.js";
+
 
 const secondaryButtonClass =
   "rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 disabled:cursor-not-allowed disabled:opacity-40";
 const primaryButtonClass =
   "rounded-lg border border-purple-500 bg-purple-600 px-3 py-2 text-sm font-semibold text-white hover:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400";
+
 
 function artworkUrl(id) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
@@ -99,30 +102,30 @@ export default function PokemonCard({
                 className="h-full w-full max-h-36 max-w-36 object-contain"
               />
           </span>
-          <span className="transition group-hover:text-purple-300 group-hover:underline">
+          <span className="transition group-hover:text-purple-300">
              {pokemon.name}
         </span>
       </Link>
     </h3>
 
 
-        <div className="flex flex-wrap gap-1.5">
-          {types.map((typeName) => (
-            <span
-              key={typeName}
-              className="rounded-full border border-purple-400/30 bg-purple-500/15 px-2.5 py-0.5 text-xs font-semibold text-purple-200"
-            >
-              {typeName}
-            </span>
-          ))}
-        </div>
+    <div className="flex flex-wrap gap-1.5">
+    {types.map((typeName) => (
+     <span
+        key={typeName}
+      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getTypeBadgeClass(typeName)}`}
+    >
+      {typeName}
+    </span>
+  ))}
+</div>
         <p className="text-sm leading-6 text-slate-300">{pokemon.description}</p>
       </div>
 
       <p className="mt-4 border-t border-slate-700/80 pt-3">
         <Link
           to={`/pokemon/${pokemon.id}`}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-purple-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-purple-300 no-underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
         >
           Details <span aria-hidden="true">→</span>
         </Link>

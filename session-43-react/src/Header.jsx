@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 const navLinkClass =
   "rounded-full px-3 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400";
@@ -8,6 +8,9 @@ const navLinkClass =
 // }
 
 export default function Header({ teamCount = 0 }) {
+  const location = useLocation();
+  const isHomePage = location.pathname === "/";
+
   return (
     <header className="border-b border-slate-700/80 bg-slate-900/90 text-slate-100">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
@@ -20,7 +23,7 @@ export default function Header({ teamCount = 0 }) {
             <span className="relative h-3 w-3 rounded-full border-2 border-slate-950 bg-rose-400" />
           </span>
           <span className="text-lg font-black tracking-tight text-white">
-            My Pokédex
+            Pokédex
           </span>
         </div>
 
@@ -31,16 +34,10 @@ export default function Header({ teamCount = 0 }) {
           <Link to="/team" className={navLinkClass}>
             Team builder ({teamCount})
           </Link>
-          {/* <button
-            type="button"
-            onClick={showTeamHelp}
-            className={navLinkClass}
-          >
-            Team Help
-          </button> */}
         </nav>
       </div>
 
+      {isHomePage && (
       <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6">
         <p className="mb-2 text-sm font-semibold text-emerald-300">Session 50</p>
         <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
@@ -48,14 +45,15 @@ export default function Header({ teamCount = 0 }) {
         </h1>
 
         <div className="mt-4 flex flex-wrap gap-3">
-          <a
-            href="#starter-pokemon"
+          <Link
+            to="/team"
             className="rounded-xl bg-purple-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
           >
-            Browse Pokémon
-          </a>
+            Open Team Builder
+          </Link>
         </div>
       </div>
+      )}
     </header>
   );
 }
