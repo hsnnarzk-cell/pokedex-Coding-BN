@@ -1,6 +1,5 @@
-import { getTypeBadgeClass } from "./typeStyles.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Route, Routes, useSearchParams } from "react-router";
+import { Route, Routes, useNavigate, useSearchParams } from "react-router";
 import "./index.css";
 import "./App.css";
 import pokemonList from "./pokemonList.js";
@@ -12,7 +11,7 @@ import PokemonPage, { MissingPage } from "./PokemonPage.jsx";
 import PokemonDetails from "./PokemonDetails.jsx";
 import TeamPage from "./TeamPage.jsx";
 import TrainerNote from "./TrainerNote.jsx";
-import useTeam from "./useTeam.js";
+import useTeam, { teamLimit } from "./useTeam.js";
 
 const pageSize = 12;
 const types = [
@@ -30,6 +29,8 @@ function formatName(apiName) {
 
 export default function App() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+
   const q = params.get("q") || "";
   const type = params.get("type") || "All";
   const sortBy = params.get("sort") === "name" ? "name" : "number";
@@ -160,16 +161,23 @@ export default function App() {
     replaceMember,
   } = useTeam(validIds);
 
-  const TEAM_LIMIT = 6;
-  const isTeamFull = teamIds.length >= TEAM_LIMIT;
-  const teamLocked = isTeamFull || pendingId !== null;
+  const isTeamFull = teamIds.length >= teamLimit;
+  const teamLocked = pendingId !== null;
 
   function handleToggleTeam(id) {
     const targetId = Number(id);
-    if (pendingId !== null && teamIds.includes(targetId)) {
+    const wasMember = teamIds.includes(targetId);
+    const wasFull = teamIds.length >= teamLimit;
+
+    if (pendingId !== null && wasMember) {
       cancelReplacement();
     }
+
     toggleMember(targetId);
+
+    if (!wasMember && wasFull) {
+      navigate("/team");
+    }
   }
 
   const members = teamIds
@@ -333,7 +341,7 @@ export default function App() {
 
       {isTeamFull && (
         <p role="status" className={`my-2 text-xs ${isDark ? "text-purple-200" : "text-purple-700"}`}>
-          Team full ({teamIds.length}/{TEAM_LIMIT}). Remove a Pokémon to add another.
+          Team full ({teamIds.length}/{teamLimit}). Pick a Pokémon to swap on the Team page.
         </p>
       )}
 
@@ -403,7 +411,7 @@ export default function App() {
         </p>
       )}
 
-           <Section title="Trainer's Guide" isDark={isDark}>
+      <Section title="Trainer's Guide" isDark={isDark}>
         <div
           className={`my-6 space-y-5 rounded-2xl border p-5 sm:p-6 transition-colors ${
             isDark
@@ -456,6 +464,7 @@ export default function App() {
               onReplace={replaceMember}
               onCancel={cancelReplacement}
               onClear={clearTeam}
+              isDark={isDark}
             />
           }
         />

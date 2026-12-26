@@ -1,12 +1,19 @@
-import { TEAM_LIMIT } from "./useTeam.js"
+import { teamLimit } from "./useTeam.js"
 
 const btn =
   "rounded-lg border border-purple-400/35 bg-slate-900 px-3 py-1.5 text-sm text-purple-100 enabled:hover:bg-purple-500/20 disabled:opacity-50"
 
 export default function TeamSummary({
-  members, captainId, pendingPokemon, onRemove, onClear, onCaptain, onReplace, onCancel,
+  members,
+  captainId,
+  pendingPokemon,
+  onRemove,
+  onClear,
+  onCaptain,
+  onReplace,
+  onCancel,
 }) {
-  const choosingReplacement = Boolean(pendingPokemon)
+  const choosingReplacement = Boolean(pendingPokemon && members.length > 0)
 
   return (
     <section
@@ -16,7 +23,7 @@ export default function TeamSummary({
       <div className="flex items-baseline justify-between">
         <h3 className="text-lg font-bold">Your team</h3>
         <p role="status" className="text-sm text-purple-200">
-          {members.length} of {TEAM_LIMIT}
+          {members.length} of {teamLimit}
         </p>
       </div>
 
@@ -63,22 +70,31 @@ export default function TeamSummary({
         </ol>
       )}
 
-      {pendingPokemon && (
+      {choosingReplacement && (
         <div
           role="group"
           aria-label="Replace a team member"
-          className="space-y-2 rounded-lg border border-purple-400/50 bg-purple-950/50 p-3"
+          className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-slate-900"
         >
-          <p role="status" className="text-sm text-purple-100">
+          <p role="status" className="text-sm font-medium">
             {pendingPokemon.name} is waiting to join. Choose who to replace:
           </p>
           <div className="flex flex-wrap gap-2">
             {members.map(pokemon => (
-              <button key={pokemon.id} type="button" className={btn} onClick={() => onReplace(pokemon.id)}>
+              <button
+                key={pokemon.id}
+                type="button"
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-amber-100/70"
+                onClick={() => onReplace(pokemon.id)}
+              >
                 Replace {pokemon.name}
               </button>
             ))}
-            <button type="button" className={btn} onClick={onCancel}>
+            <button
+              type="button"
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-amber-100/70"
+              onClick={onCancel}
+            >
               Cancel replacement
             </button>
           </div>

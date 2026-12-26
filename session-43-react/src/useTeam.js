@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react"
 
 export const TEAM_LIMIT = 6
-const STORAGE_KEY = "pokedex-team-v1"
+export const teamLimit = TEAM_LIMIT
+const storageKey = "pokedex-team-v1"
 
 function loadInitialTeam(validIds) {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(storageKey)
     if (!raw) return { teamIds: [], captainId: null }
 
     const parsed = JSON.parse(raw)
@@ -47,11 +48,11 @@ export default function useTeam(validIds) {
   useEffect(() => {
     try {
       window.localStorage.setItem(
-        STORAGE_KEY,
+        storageKey,
         JSON.stringify({ teamIds, captainId })
       )
     } catch {
-      // Ignore storage quota or access errors
+      // ignore storage quota errors
     }
   }, [teamIds, captainId])
 
@@ -77,12 +78,11 @@ export default function useTeam(validIds) {
   }, [validIds])
 
   function toggleMember(id) {
-    if (pendingId !== null) return
-
     if (teamIds.includes(id)) {
       const nextTeam = teamIds.filter(memberId => memberId !== id)
       const nextCaptain = captainId === id ? nextTeam[0] ?? null : captainId
       setTeamState({ teamIds: nextTeam, captainId: nextCaptain })
+      if (pendingId === id) setPendingId(null)
       return
     }
 
@@ -90,6 +90,7 @@ export default function useTeam(validIds) {
       const nextTeam = [...teamIds, id]
       const nextCaptain = captainId === null ? id : captainId
       setTeamState({ teamIds: nextTeam, captainId: nextCaptain })
+      setPendingId(null)
       return
     }
 
@@ -120,8 +121,14 @@ export default function useTeam(validIds) {
 
   function replaceMember(targetId) {
     if (pendingId === null) return
-     if (teamIds.includes(pendingId) && targetId !== pendingId) return
-    const nextTeam = teamIds.map(id => (id === targetId ? pendingId : id))
+    if (!teamIds.includes(targetId)) return
+
+    const nextTeam = teamIds.flatMap(id => {
+      if (id === targetId) return [pendingId]
+      if (id === pendingId) return []
+      return [id]
+    })
+
     const nextCaptain = captainId === targetId ? pendingId : captainId
     setTeamState({ teamIds: nextTeam, captainId: nextCaptain })
     setPendingId(null)
